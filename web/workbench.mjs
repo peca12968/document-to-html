@@ -1,4 +1,4 @@
-import { exportHtml } from "./conversion.mjs";
+import { exportHtml, findText } from "./conversion.mjs";
 import { convertPdf } from "./pdf.mjs";
 import css from "./native-style.mjs";
 
@@ -11,6 +11,7 @@ const download = el("download");
 const sampleName = "四頁範例.pdf";
 let chosen;
 let result;
+let selectedMatch;
 
 function message(text, error = false) {
   status.textContent = text;
@@ -25,6 +26,9 @@ function busy(value) {
 
 function clearResult() {
   result = undefined;
+  el("search").hidden = true;
+  el("query").value = "";
+  clearSearch();
   preview.hidden = true;
   preview.removeAttribute("srcdoc");
   view.replaceChildren();
@@ -54,8 +58,49 @@ async function inputBytes() {
 function showPreview() {
   if (!result) return;
   const page = result.pages[view.selectedIndex];
-  preview.srcdoc = exportHtml(result.title, [page], result.dpi, css);
+  preview.srcdoc = exportHtml(result.title, [page], result.dpi, css, selectedMatch);
   preview.hidden = false;
+}
+
+
+function clearSearch() {
+  selectedMatch = undefined;
+  el("matches").replaceChildren();
+  el("search-status").textContent = "";
+}
+
+function findMatches(event) {
+  event.preventDefault();
+  if (!result) return;
+  clearSearch();
+  showPreview();
+  const query = el("query").value.trim();
+  if (!query) {
+    el("search-status").textContent = "請輸入要找的文字。";
+    return;
+  }
+  const { matches, total } = findText(result.pages, query);
+  const note = matches.length < total ? "，顯示前 " + matches.length + " 段" : "";
+  el("search-status").textContent = total ? "找到 " + total + " 段文字" + note + "。"
+    : "已轉換頁面沒有符合的可選文字。";
+  for (const match of matches) {
+    const row = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary match";
+    button.setAttribute("aria-pressed", "false");
+    button.textContent = "第 " + match.pageNumber + " 頁 · " + match.preview;
+    button.onclick = () => {
+      for (const candidate of el("matches").querySelectorAll("button")) {
+        candidate.setAttribute("aria-pressed", String(candidate === button));
+      }
+      selectedMatch = match;
+      view.value = String(match.pageNumber);
+      showPreview();
+    };
+    row.append(button);
+    el("matches").append(row);
+  }
 }
 
 async function convert() {
@@ -73,6 +118,7 @@ async function convert() {
     result = { pages, title, dpi };
     view.replaceChildren(...pages.map(page => new Option("第 " + page.pageNumber + " 頁", String(page.pageNumber))));
     showPreview();
+    el("search").hidden = false;
     const scans = pages.filter(page => !page.text.length).map(page => page.pageNumber);
     el("notes").textContent = scans.length ? "第 " + scans.join("、") + " 頁找不到可選文字，輸出保留頁面影像。"
       : "可在預覽中選取文字，下載後也能離線搜尋和列印。";
@@ -110,7 +156,12 @@ for (const id of ["pages", "dpi"]) {
   });
 }
 
-view.addEventListener("change", showPreview);
+view.addEventListener("change", () => {
+  selectedMatch = undefined;
+  for (const button of el("matches").querySelectorAll("button")) button.setAttribute("aria-pressed", "false");
+  showPreview();
+});
+el("search-form").addEventListener("submit", findMatches);
 download.addEventListener("click", () => {
   if (!result) return;
   const text = exportHtml(result.title, result.pages, result.dpi, css);

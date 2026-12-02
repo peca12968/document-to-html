@@ -56,7 +56,44 @@ export function attachText(content, transform) {
   return result;
 }
 
-function pageMarkup(page) {
+
+const normalizedText = value => value.normalize("NFKC").replace(/\s+/gu, " ").trim();
+
+export function findText(pages, query) {
+  const normalized = normalizedText(query);
+  if (!normalized) return { matches: [], total: 0 };
+  const literal = normalized.replace(/[.*+?^$(){}|[\]\\]/gu, "\\$&");
+  const pattern = new RegExp(literal, "iu");
+  const matches = [];
+  let total = 0;
+  for (const page of pages) {
+    for (const [rowIndex, row] of page.text.entries()) {
+      const text = normalizedText(row.text);
+      const hit = pattern.exec(text);
+      if (!hit) continue;
+      total++;
+      if (matches.length < 100) {
+        const start = Math.max(0, hit.index - 32);
+        const end = Math.min(text.length, hit.index + hit[0].length + 42);
+        const preview = (start ? "…" : "") + text.slice(start, end).toWellFormed() + (end < text.length ? "…" : "");
+        matches.push({ pageNumber: page.pageNumber, rowIndex, preview });
+      }
+    }
+  }
+  return { matches, total };
+}
+
+
+function matchedArea(row, placement) {
+  const width = row.advance > 0 ? row.advance : row.fontSize;
+  const left = row.rtl ? -width : 0;
+  return '<rect class="text-hit" aria-hidden="true" transform="' + placement +
+    '" x="' + number(left - 1) + '" y="' + number(-row.fontSize) +
+    '" width="' + number(width + 2) + '" height="' + number(row.fontSize * 1.24) +
+    '" rx="1" fill="#ffbf3f" fill-opacity="0.45" stroke="#8b5300" stroke-width="0.8"></rect>';
+}
+
+function pageMarkup(page, highlight) {
   const { width, height, pixelWidth, pixelHeight, pageNumber, image, text } = page;
   const pageName = "pdf-page-" + pageNumber;
   const section = '<section class="page" aria-label="第 ' + pageNumber + ' 頁" data-page="' + pageNumber +
@@ -64,11 +101,12 @@ function pageMarkup(page) {
   const paper = '<style>@page ' + pageName + '{size:' + width + 'pt ' + height + 'pt;margin:0}</style>';
   const png = '<img class="page-image" alt="" aria-hidden="true" width="' + pixelWidth +
     '" height="' + pixelHeight + '" src="' + escape(image) + '">';
-  const textNodes = text.map(row => {
+  const textNodes = text.map((row, index) => {
     const placement = 'translate(' + row.left + ' ' + row.top + ') rotate(' + row.angle + ')';
     const length = row.advance > 0 ? ' textLength="' + row.advance + '" lengthAdjust="spacingAndGlyphs"' : '';
     const direction = row.rtl ? ' direction="rtl" unicode-bidi="embed"' : '';
-    return '<text class="text-line" transform="' + placement + '" font-family="' + row.family +
+    const mark = highlight?.pageNumber === pageNumber && highlight.rowIndex === index ? matchedArea(row, placement) : "";
+    return mark + '<text class="text-line" transform="' + placement + '" font-family="' + row.family +
       '" font-size="' + row.fontSize + '"' + length + direction + ' xml:space="preserve">' + escape(row.text) + '</text>';
   }).join("");
   const svg = textNodes ? '<svg class="text-layer" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' +
@@ -76,7 +114,7 @@ function pageMarkup(page) {
   return paper + section + png + svg + "</section>";
 }
 
-export function exportHtml(title, pages, dpi, css) {
+export function exportHtml(title, pages, dpi, css, highlight) {
   const name = escape(title);
   const policy = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
   return '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">' +
@@ -84,6 +122,6 @@ export function exportHtml(title, pages, dpi, css) {
     '<meta http-equiv="Content-Security-Policy" content="' + policy + '">' +
     '<title>' + name + '</title><style>' + css + '</style></head><body><header><h1>' +
     name + '</h1><p>' + pages.length + ' 頁 · ' + dpi + ' DPI</p></header><main>' +
-    pages.map(pageMarkup).join("") +
+    pages.map(page => pageMarkup(page, highlight)).join("") +
     '</main><footer>頁面以 PNG 保留外觀。PDF 原有文字可選取與搜尋。</footer></body></html>';
 }

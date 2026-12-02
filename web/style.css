@@ -31,3 +31,10 @@ button:disabled { opacity: .55; cursor: default; }
 .view-controls select { width: auto; }
 iframe { width: 100%; height: clamp(22rem, 58vh, 43rem); margin: .55rem 0 0; border: 1px solid #bfcedd; background: #e9edf3; border-radius: .45rem; }
 footer { margin: 1rem 0; }
+.search { background: white; border: 1px solid #bfcedd; border-radius: .6rem; margin-top: .85rem; padding: .8rem; }
+.search h3 { margin: 0 0 .55rem; font-size: 1rem; }
+#search-form { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: end; gap: .45rem; }
+#matches { margin: .35rem 0 0; padding-left: 1.25rem; max-height: 11rem; overflow: auto; }
+#matches li { padding: .2rem .2rem .25rem; }
+#matches .match { width: 100%; text-align: start; overflow-wrap: anywhere; }
+#matches .match[aria-pressed="true"] { color: white; background: #265981; }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { attachText, exportHtml, selectPages } from "./conversion.mjs";
+import { attachText, exportHtml, findText, selectPages } from "./conversion.mjs";
 import css from "./dist/native-style.mjs";
 
 test("page range acceptance, ordering and errors match the Python CLI", () => {
@@ -50,4 +50,34 @@ test("offline HTML uses original page IDs and safely preserves rotated text geom
   assert.match(markup, /&lt;script&gt; &amp; &quot;text&quot;/u);
   assert.match(markup, /default-src 'none'; img-src data:/u);
   assert.doesNotMatch(markup, /<script|<img src=x/u);
+});
+
+test("search scopes to converted pages, normalizes case and width, and caps displayed hits", () => {
+  const pages = [
+    { pageNumber: 2, text: [{ text: "Sign Ａ２ Q4" }, { text: "Price [x]+ (3)" }] },
+    { pageNumber: 4, text: [{ text: "Other A2   q4" }, { text: "A2" }] },
+  ];
+  assert.deepEqual(findText(pages, "a2 q４"), { total: 2, matches: [
+    { pageNumber: 2, rowIndex: 0, preview: "Sign A2 Q4" },
+    { pageNumber: 4, rowIndex: 0, preview: "Other A2 q4" },
+  ] });
+  assert.equal(findText(pages, "[x]+ (3)").matches[0].rowIndex, 1);
+  assert.deepEqual(findText(pages, "   "), { matches: [], total: 0 });
+  const many = findText([{ pageNumber: 5, text: Array.from({ length: 110 }, () => ({ text: "item" })) }], "item");
+  assert.equal(many.total, 110);
+  assert.equal(many.matches.length, 100);
+  assert.equal(many.matches.at(-1).rowIndex, 99);
+});
+
+test("the preview marks only the selected text run using its original placement", () => {
+  const row = { text: "usable <tag>", left: 45, top: 30, angle: 90, fontSize: 12, advance: 38,
+    rtl: false, family: "serif" };
+  const page = { pageNumber: 4, width: 320, height: 240, pixelWidth: 640, pixelHeight: 480,
+    image: "data:image/png;base64,c2FtcGxl", text: [row, { ...row, left: 75, rtl: true }] };
+  const preview = exportHtml("file", [page], 144, css, { pageNumber: 4, rowIndex: 1 });
+  assert.equal((preview.match(/class="text-hit"/gu) ?? []).length, 1);
+  assert.match(preview, /<rect class="text-hit" aria-hidden="true" transform="translate\(75 30\) rotate\(90\)" x="-39"/u);
+  assert.match(preview, /usable &lt;tag&gt;/u);
+  assert.doesNotMatch(exportHtml("file", [page], 144, css, { pageNumber: 2, rowIndex: 1 }), /class="text-hit"/u);
+  assert.doesNotMatch(exportHtml("file", [page], 144, css), /class="text-hit"/u);
 });

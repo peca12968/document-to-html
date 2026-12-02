@@ -46,6 +46,15 @@
         </div>
       </div>
       <p id="notes" class="hint">預覽會保留原本頁碼。</p>
+      <section id="search" class="search" aria-labelledby="search-title" hidden>
+        <h3 id="search-title">搜尋已轉換的頁面</h3>
+        <form id="search-form">
+          <label>搜尋文字 <input id="query" maxlength="120" required autocomplete="off"></label>
+          <button>搜尋</button>
+        </form>
+        <p id="search-status" role="status"></p>
+        <ol id="matches" aria-label="文字搜尋結果"></ol>
+      </section>
       <iframe id="preview" title="轉換後的 PDF 頁面預覽" sandbox hidden></iframe>
     </section>
     <footer><a href="https://github.com/peca12968/document-to-html">原始碼與桌面工具</a></footer>
