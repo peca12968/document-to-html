@@ -108,6 +108,11 @@ def convert(
                 )
             if options.overwrite:
                 os.replace(temporary_output, destination)
+                temporary_output = None
+            elif os.name == "nt":
+                # Same-directory Windows rename refuses an existing destination and also works on exFAT.
+                os.rename(temporary_output, destination)
+                temporary_output = None
             else:
                 # Atomic no-clobber: a file created during conversion is protected too.
                 os.link(temporary_output, destination)

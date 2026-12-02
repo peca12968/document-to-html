@@ -2,6 +2,25 @@
 
 Python 桌面工具與 CLI，支援 `.doc`、`.docx`、`.pdf`，輸出一份可直接用瀏覽器開啟的離線 HTML。適合申請書、契約、表格與需要固定版面的文件。
 
+## 私人線上 Demo
+
+在[PDF 轉 HTML 網頁](https://peca-app-demos.peca12968.chatgpt.site/document-to-html/) 可使用四頁合成範例，或選取自己的 PDF。可指定原始頁碼，例如 `4,2` 會依文件順序輸出第 2、4 頁。可選 96、144 或 192 DPI，預覽結果後下載一份內嵌 PNG、來源文字與列印樣式的 HTML。檔案和密碼在當前瀏覽器處理。
+
+網頁使用 [PDF.js](https://mozilla.github.io/pdf.js/) 渲染 PDF，沿用桌面高還原模式的樣式及選頁規則。每次最多匯入 20 MiB、輸出 20 頁，單頁最多 800 萬像素。掃描頁會保留影像。Word、OCR 與結構化範本可使用下方桌面工具。
+
+本機需 Node.js 24 及 Python 3.11 或更新版本。在專案根目錄執行：
+
+```sh
+npm --prefix web ci
+npm --prefix web run build
+npm --prefix web test
+python -m http.server 8000 --bind 127.0.0.1 --directory web/dist
+```
+
+開啟 `http://127.0.0.1:8000/`。測試比對網頁與 Python CLI 的頁碼及錯誤訊息，並核對旋轉文字與輸出 HTML 的內容轉義。
+
+Windows 桌面版可把 HTML 寫入 exFAT 磁碟。預設會保護轉換過程中由其他程式先建立的同名檔案。
+
 ## 目前採用的穩定版本
 
 高還原圖片沿用 `f44f4b1`（1.1.0）的 PDF 渲染與 Word 匯出。1.3.0 另外提供「結構化 HTML＋CSS」模式，產生供專案開發使用的靜態範本。

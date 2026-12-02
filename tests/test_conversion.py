@@ -2,6 +2,7 @@ import base64
 from contextlib import closing
 from html.parser import HTMLParser
 from io import BytesIO
+import os
 from pathlib import Path
 import re
 
@@ -66,9 +67,25 @@ def test_output_created_during_conversion_is_not_overwritten(source_pdf):
     assert output.read_text() == "another writer"
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows no-overwrite publication")
+def test_windows_can_publish_without_hardlinks(source_pdf, monkeypatch):
+    def unavailable(*args):
+        pytest.fail("Windows publication must not require os.link")
+
+    monkeypatch.setattr(os, "link", unavailable)
+    result = convert(source_pdf)
+    assert result.output.is_file()
+    assert not list(result.output.parent.glob(".document-to-html-*.tmp"))
+
+
 def test_source_cannot_be_overwritten_via_hardlink(source_pdf):
     output = source_pdf.with_suffix(".html")
-    output.hardlink_to(source_pdf)
+    try:
+        output.hardlink_to(source_pdf)
+    except OSError as error:
+        if os.name == "nt" and error.winerror in {1, 50}:
+            pytest.skip("This Windows volume does not support hardlinks")
+        raise
     original = source_pdf.read_bytes()
     with pytest.raises(ConversionError, match="來源"):
         convert(source_pdf, options=ConversionOptions(overwrite=True))
