@@ -57,14 +57,19 @@ test("search scopes to converted pages, normalizes case and width, and caps disp
     { pageNumber: 2, text: [{ text: "Sign Ａ２ Q4" }, { text: "Price [x]+ (3)" }] },
     { pageNumber: 4, text: [{ text: "Other A2   q4" }, { text: "A2" }] },
   ];
-  assert.deepEqual(findText(pages, "a2 q４"), { total: 2, matches: [
+  assert.deepEqual(findText(pages, "a2 q４"), { total: 2, pageNumbers: [2, 4], matches: [
     { pageNumber: 2, rowIndex: 0, preview: "Sign A2 Q4" },
     { pageNumber: 4, rowIndex: 0, preview: "Other A2 q4" },
   ] });
   assert.equal(findText(pages, "[x]+ (3)").matches[0].rowIndex, 1);
-  assert.deepEqual(findText(pages, "   "), { matches: [], total: 0 });
-  const many = findText([{ pageNumber: 5, text: Array.from({ length: 110 }, () => ({ text: "item" })) }], "item");
-  assert.equal(many.total, 110);
+  assert.deepEqual(findText(pages, "   "), { matches: [], total: 0, pageNumbers: [] });
+  const many = findText([
+    { pageNumber: 5, text: Array.from({ length: 110 }, () => ({ text: "item" })) },
+    { pageNumber: 8, text: [] },
+    { pageNumber: 13, text: [{ text: "item" }] },
+  ], "item");
+  assert.equal(many.total, 111);
+  assert.deepEqual(many.pageNumbers, [5, 13]);
   assert.equal(many.matches.length, 100);
   assert.equal(many.matches.at(-1).rowIndex, 99);
 });

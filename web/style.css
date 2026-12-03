@@ -38,3 +38,6 @@ footer { margin: 1rem 0; }
 #matches li { padding: .2rem .2rem .25rem; }
 #matches .match { width: 100%; text-align: start; overflow-wrap: anywhere; }
 #matches .match[aria-pressed="true"] { color: white; background: #265981; }
+#excerpt-pages { display: flex; flex-wrap: wrap; gap: .35rem .8rem; margin-top: .4rem; }
+#excerpt-pages label { display: flex; align-items: center; padding: .2rem 0; min-height: 2rem; }
+#excerpt-pages input { width: auto; min-height: auto; }

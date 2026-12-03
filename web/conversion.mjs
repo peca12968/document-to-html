@@ -61,10 +61,11 @@ const normalizedText = value => value.normalize("NFKC").replace(/\s+/gu, " ").tr
 
 export function findText(pages, query) {
   const normalized = normalizedText(query);
-  if (!normalized) return { matches: [], total: 0 };
+  if (!normalized) return { matches: [], total: 0, pageNumbers: [] };
   const literal = normalized.replace(/[.*+?^$(){}|[\]\\]/gu, "\\$&");
   const pattern = new RegExp(literal, "iu");
   const matches = [];
+  const matchedPages = new Set();
   let total = 0;
   for (const page of pages) {
     for (const [rowIndex, row] of page.text.entries()) {
@@ -72,6 +73,7 @@ export function findText(pages, query) {
       const hit = pattern.exec(text);
       if (!hit) continue;
       total++;
+      matchedPages.add(page.pageNumber);
       if (matches.length < 100) {
         const start = Math.max(0, hit.index - 32);
         const end = Math.min(text.length, hit.index + hit[0].length + 42);
@@ -80,7 +82,7 @@ export function findText(pages, query) {
       }
     }
   }
-  return { matches, total };
+  return { matches, total, pageNumbers: [...matchedPages] };
 }
 
 

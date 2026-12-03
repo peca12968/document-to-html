@@ -12,6 +12,8 @@ const sampleName = "四頁範例.pdf";
 let chosen;
 let result;
 let selectedMatch;
+let matchedPages = [];
+const excerptPages = new Set();
 
 function message(text, error = false) {
   status.textContent = text;
@@ -27,6 +29,10 @@ function busy(value) {
 function clearResult() {
   result = undefined;
   el("search").hidden = true;
+  el("excerpt").hidden = true;
+  el("excerpt-pages").replaceChildren();
+  excerptPages.clear();
+  updateExcerpt();
   el("query").value = "";
   clearSearch();
   preview.hidden = true;
@@ -65,6 +71,8 @@ function showPreview() {
 
 function clearSearch() {
   selectedMatch = undefined;
+  matchedPages = [];
+  el("add-matches").hidden = true;
   el("matches").replaceChildren();
   el("search-status").textContent = "";
 }
@@ -79,7 +87,11 @@ function findMatches(event) {
     el("search-status").textContent = "請輸入要找的文字。";
     return;
   }
-  const { matches, total } = findText(result.pages, query);
+  const { matches, total, pageNumbers } = findText(result.pages, query);
+  matchedPages = pageNumbers;
+  const add = el("add-matches");
+  add.hidden = !matchedPages.length;
+  add.textContent = "加入命中頁（" + matchedPages.length + " 頁）";
   const note = matches.length < total ? "，顯示前 " + matches.length + " 段" : "";
   el("search-status").textContent = total ? "找到 " + total + " 段文字" + note + "。"
     : "已轉換頁面沒有符合的可選文字。";
@@ -103,6 +115,34 @@ function findMatches(event) {
   }
 }
 
+function updateExcerpt() {
+  for (const box of el("excerpt-pages").querySelectorAll('input[type="checkbox"]')) {
+    box.checked = excerptPages.has(Number(box.value));
+  }
+  el("excerpt-status").textContent = "已勾選 " + excerptPages.size + " 頁。";
+  el("download-excerpt").disabled = !excerptPages.size;
+  el("clear-excerpt").disabled = !excerptPages.size;
+}
+
+function showExcerptChoices(pages) {
+  const choices = pages.map(({ pageNumber }) => {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.value = String(pageNumber);
+    box.onchange = () => {
+      if (box.checked) excerptPages.add(pageNumber);
+      else excerptPages.delete(pageNumber);
+      updateExcerpt();
+    };
+    label.append(box, "第 " + pageNumber + " 頁");
+    return label;
+  });
+  el("excerpt-pages").replaceChildren(...choices);
+  updateExcerpt();
+  el("excerpt").hidden = false;
+}
+
 async function convert() {
   const selection = el("pages").value.trim();
   const dpi = Number(el("dpi").value);
@@ -119,6 +159,7 @@ async function convert() {
     view.replaceChildren(...pages.map(page => new Option("第 " + page.pageNumber + " 頁", String(page.pageNumber))));
     showPreview();
     el("search").hidden = false;
+    showExcerptChoices(pages);
     const scans = pages.filter(page => !page.text.length).map(page => page.pageNumber);
     el("notes").textContent = scans.length ? "第 " + scans.join("、") + " 頁找不到可選文字，輸出保留頁面影像。"
       : "可在預覽中選取文字，下載後也能離線搜尋和列印。";
@@ -161,15 +202,37 @@ view.addEventListener("change", () => {
   for (const button of el("matches").querySelectorAll("button")) button.setAttribute("aria-pressed", "false");
   showPreview();
 });
+el("query").addEventListener("input", () => {
+  const hadHighlight = selectedMatch !== undefined;
+  clearSearch();
+  if (hadHighlight) showPreview();
+});
 el("search-form").addEventListener("submit", findMatches);
-download.addEventListener("click", () => {
-  if (!result) return;
-  const text = exportHtml(result.title, result.pages, result.dpi, css);
+el("add-matches").addEventListener("click", () => {
+  for (const page of matchedPages) excerptPages.add(page);
+  updateExcerpt();
+});
+el("clear-excerpt").addEventListener("click", () => {
+  excerptPages.clear();
+  updateExcerpt();
+});
+
+function saveHtml(pages, suffix = "") {
+  const text = exportHtml(result.title, pages, result.dpi, css);
   const url = URL.createObjectURL(new Blob([text], { type: "text/html;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = result.title.replace(/\.pdf$/iu, "") + ".html";
+  link.download = result.title.replace(/\.pdf$/iu, "") + suffix + ".html";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+download.addEventListener("click", () => {
+  if (result) saveHtml(result.pages);
+});
+el("download-excerpt").addEventListener("click", () => {
+  if (result && excerptPages.size) {
+    saveHtml(result.pages.filter(page => excerptPages.has(page.pageNumber)), "-excerpt");
+  }
 });
 busy(false);
+if (new URLSearchParams(location.search).get("mode") === "excerpt") el("example").click();

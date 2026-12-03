@@ -53,7 +53,20 @@
           <button>搜尋</button>
         </form>
         <p id="search-status" role="status"></p>
+        <button id="add-matches" class="secondary" type="button" hidden>加入命中頁</button>
         <ol id="matches" aria-label="文字搜尋結果"></ol>
+      </section>
+      <section id="excerpt" class="search" aria-labelledby="excerpt-title" hidden>
+        <h3 id="excerpt-title">擷取已轉換頁面</h3>
+        <fieldset>
+          <legend>勾選要下載的原始頁碼</legend>
+          <div id="excerpt-pages"></div>
+        </fieldset>
+        <p id="excerpt-status" role="status"></p>
+        <div class="view-controls">
+          <button id="download-excerpt" type="button" disabled>下載擷取 HTML</button>
+          <button id="clear-excerpt" type="button" class="secondary" disabled>清除勾選</button>
+        </div>
       </section>
       <iframe id="preview" title="轉換後的 PDF 頁面預覽" sandbox hidden></iframe>
     </section>
