@@ -1,5 +1,7 @@
 # Word / PDF → 高還原 HTML
 
+> 這個模組現於 [take-splice 的 `modules/document-to-html/`](https://github.com/peca12968/take-splice/tree/main/modules/document-to-html) 維護。這裡保留原始版本、歷史與既有 CI 驗證連結。
+
 Python 桌面工具與 CLI，支援 `.doc`、`.docx`、`.pdf`，輸出一份可直接用瀏覽器開啟的離線 HTML。適合申請書、契約、表格與需要固定版面的文件。
 
 ## 私人線上 Demo
